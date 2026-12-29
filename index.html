@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+<title>هجولة الخليج</title>
+<meta name="claude:search" content="لعبة تفحيط وهجولة ثلاثية الأبعاد في دبي والصحراء والرياض. تختار الخريطة والسيارة من الكراج ثم تسوق مع نيتروجين وبنزين وفرامل وجلنط. Arabic 3D car drifting game.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;800&display=swap">
+<style>
+/* layout: full-screen 3D canvas; menu overlay with two card rows; game HUD with icon-only controls */
+:root{--ink:#fff7ea;--night:#140f1f;--panel:rgba(20,15,31,.78);--gold:#ffb627;--red:#ff4d3d;--cyan:#37d6ff;--line:rgba(255,247,234,.18);color-scheme:dark;
+--disp:'Lalezar','Tajawal',system-ui,sans-serif;--body:'Tajawal',system-ui,sans-serif}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{margin:0}
+body{background:var(--night);color:var(--ink);font-family:var(--body);overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#app{position:fixed;top:0;left:0;width:100%;height:100%;overflow:hidden}
+#app.rot{width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:translateX(100vw) translateX(0) rotate(90deg);transform:translateX(100dvw) rotate(90deg)}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;direction:rtl;overflow-y:auto;touch-action:pan-y;
+padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-sizing:border-box;gap:8px}
+h1{font-family:var(--disp);font-weight:400;font-size:clamp(34px,7vmax,64px);margin:0;color:var(--gold);text-shadow:0 3px 0 #7a2b12,0 0 24px rgba(0,0,0,.6);line-height:1.1}
+.spacer{flex:1;min-height:90px}
+h2{font-family:var(--disp);font-weight:400;font-size:20px;margin:0;text-shadow:0 2px 6px #000}
+.row{display:flex;gap:10px;overflow-x:auto;touch-action:pan-x;padding:3px;flex:none}
+.card{flex:0 0 clamp(108px,17vmax,170px);background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:6px;text-align:center;font-weight:800;font-size:14px}
+.card span{display:block;padding-bottom:4px}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block;background:#2a2340}
+.card[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset;color:var(--gold)}
+#go{align-self:flex-start;flex:none;font-family:var(--disp);font-size:28px;background:var(--red);border-radius:12px;padding:4px 48px;box-shadow:0 5px 0 #8e2218}
+#go:disabled{opacity:.6;cursor:wait}
+#hud{position:fixed;inset:0;pointer-events:none;direction:ltr}
+.ctl{position:absolute;pointer-events:auto;width:var(--s);height:var(--s);--s:clamp(58px,13vmin,92px);border-radius:50%;background:var(--panel);border:2px solid var(--line);display:grid;place-items:center;padding:0;touch-action:none}
+.ctl svg{width:64%;height:64%;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ctl.on{background:var(--gold);color:var(--night);transform:scale(.94)}
+#bL{left:max(14px,env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom))}
+#bR{left:calc(max(14px,env(safe-area-inset-left)) + clamp(58px,13vmin,92px) + 14px);bottom:calc(18px + env(safe-area-inset-bottom))}
+#bGas{right:max(14px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));--s:clamp(74px,17vmin,118px);color:#7dff9a}
+#bBrake{right:calc(max(14px,env(safe-area-inset-right)) + clamp(74px,17vmin,118px) + 12px);bottom:calc(14px + env(safe-area-inset-bottom));color:var(--red)}
+#bTwo{left:max(14px,env(safe-area-inset-left));bottom:calc(30px + clamp(58px,13vmin,92px) + env(safe-area-inset-bottom));color:#e59bff}
+#bNos{right:max(18px,env(safe-area-inset-right));bottom:calc(30px + clamp(74px,17vmin,118px) + env(safe-area-inset-bottom));color:var(--cyan)}
+#bHand{right:calc(max(18px,env(safe-area-inset-right)) + clamp(58px,13vmin,92px) + 14px);bottom:calc(30px + clamp(74px,17vmin,118px) + env(safe-area-inset-bottom));color:var(--gold)}
+.ctl.on{color:var(--night)!important}
+.top{--s:44px!important;top:calc(8px + env(safe-area-inset-top))}
+#bHome{left:max(10px,env(safe-area-inset-left))}
+#bCam{left:calc(max(10px,env(safe-area-inset-left)) + 52px)}
+#bReset{left:calc(max(10px,env(safe-area-inset-left)) + 104px)}
+#bSnd{left:calc(max(10px,env(safe-area-inset-left)) + 156px)}
+#gauges{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(60px + env(safe-area-inset-top));display:grid;gap:7px}
+.g{display:flex;align-items:center;gap:6px;background:var(--panel);border-radius:20px;padding:5px 10px}
+.g svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.bar{width:clamp(80px,18vmax,160px);height:9px;background:#0008;border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:currentColor}
+#map{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));width:clamp(90px,22vmin,150px);aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:var(--panel)}
+#speed{position:absolute;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);font-family:var(--disp);font-size:clamp(30px,7vmin,54px);text-align:center;text-shadow:0 2px 8px #000;line-height:1}
+#speed small{display:block;font:500 12px var(--body)}
+#score{position:absolute;left:50%;top:calc(56px + env(safe-area-inset-top));transform:translateX(-50%);text-align:center;font-family:var(--disp);text-shadow:0 2px 8px #000;white-space:nowrap}
+#total{font-size:26px}#combo{font-size:clamp(26px,7vmin,48px);color:var(--gold);min-height:1.2em}
+#quest{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);direction:rtl;background:var(--panel);border-radius:10px;padding:4px 12px;font-weight:800;font-size:13px;max-width:36%;text-align:center}
+#msg{position:absolute;left:50%;top:44%;transform:translateX(-50%);background:var(--panel);border-radius:12px;padding:6px 18px;font-weight:800;direction:rtl;white-space:nowrap}
+#tow{position:absolute;left:50%;top:54%;transform:translateX(-50%);pointer-events:auto;background:var(--gold);color:var(--night);border-radius:12px;padding:10px 22px;font-weight:800}
+</style>
+
+<div id="app">
+<canvas id="gl"></canvas>
+<div id="menu">
+  <h1>هجولة الخليج</h1>
+  <div class="spacer"></div>
+  <h2>الخريطة</h2><div class="row" id="maps"></div>
+  <h2>الكراج</h2><div class="row" id="cars"></div>
+  <button id="go" disabled>عم نحمّل…</button>
+</div>
+
+<div id="hud" hidden>
+  <button class="ctl top" id="bHome" aria-label="القائمة الرئيسية"><svg viewBox="0 0 48 48"><path d="M7 23 24 8l17 15M12 20v20h24V20"/></svg></button>
+  <button class="ctl top" id="bCam" aria-label="الكاميرا"><svg viewBox="0 0 48 48"><path d="M6 15h9l4-6h10l4 6h9v24H6z"/><circle cx="24" cy="26" r="7"/></svg></button>
+  <button class="ctl top" id="bReset" aria-label="رجّع السيارة"><svg viewBox="0 0 48 48"><path d="M10 24a14 14 0 1 0 5-11M14 5v9h9"/></svg></button>
+  <button class="ctl top" id="bSnd" aria-label="الصوت"><svg viewBox="0 0 48 48"><path d="M8 19h8l10-9v28L16 29H8zM33 17c4 4 4 10 0 14M38 11c8 7 8 19 0 26"/></svg></button>
+  <div id="gauges">
+    <div class="g" style="color:var(--gold)" aria-label="البنزين"><svg viewBox="0 0 48 48"><path d="M10 42V8h20v34M6 42h28M14 14h12v9H14zM30 22h6v13a3 3 0 0 0 6 0V17l-7-7"/></svg><div class="bar"><i id="fuel"></i></div></div>
+    <div class="g" style="color:var(--cyan)" aria-label="النيتروجين"><svg viewBox="0 0 48 48"><path d="M27 4 10 28h13l-3 16 18-26H25z"/></svg><div class="bar"><i id="nos"></i></div></div>
+    <div class="g" style="color:#7dff9a" aria-label="حالة السيارة"><svg viewBox="0 0 48 48"><path d="M30 6a11 11 0 0 0-11 15L7 33a5 5 0 0 0 8 8l12-12a11 11 0 0 0 15-13l-8 7-7-2-2-7z"/></svg><div class="bar"><i id="hp"></i></div></div>
+  </div>
+  <canvas id="map" width="200" height="200"></canvas>
+  <div id="score"><div id="total">0</div><div id="combo"></div></div>
+  <div id="quest"></div>
+  <div id="msg" hidden></div>
+  <button id="tow" hidden>عبّي بنزين هون</button>
+  <div id="speed"><span id="kmh">0</span><small>km/h</small></div>
+  <button class="ctl" id="bL" aria-label="يسار"><svg viewBox="0 0 48 48"><path d="M30 8 12 24l18 16"/></svg></button>
+  <button class="ctl" id="bR" aria-label="يمين"><svg viewBox="0 0 48 48"><path d="M18 8l18 16-18 16"/></svg></button>
+  <button class="ctl" id="bGas" aria-label="دعسة البنزين"><svg viewBox="0 0 48 48"><path d="M17 5h14l4 31H13z"/><path d="M18 13h12M17 20h14M16 27h16M24 36v7M15 43h18"/></svg></button>
+  <button class="ctl" id="bBrake" aria-label="الفرامل"><svg viewBox="0 0 48 48"><path d="M24 4v12"/><rect x="6" y="16" width="36" height="24" rx="6"/><path d="M14 23v10M24 23v10M34 23v10"/></svg></button>
+  <button class="ctl" id="bNos" aria-label="نيتروجين"><svg viewBox="0 0 48 48"><path d="M19 5h10M24 5v7M15 20q0-8 9-8t9 8v23H15z"/><path d="m26 20-6 10h8l-5 9"/></svg></button>
+  <button class="ctl" id="bTwo" aria-label="سواقة على دولابين"><svg viewBox="0 0 48 48"><g transform="rotate(-28 33 38)"><path d="M12 30V21h4l3-8h11l3 8h4v9z"/><path d="M14 30v8M35 30v8"/></g><path d="M4 43h40"/></svg></button>
+  <button class="ctl" id="bHand" aria-label="جلنط (هاند بريك)"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="13"/><path d="M21 31V17h5a4.5 4.5 0 0 1 0 9h-5M8 11a21 21 0 0 0 0 26M40 11a21 21 0 0 1 0 26"/></svg></button>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="game.js"></script>
